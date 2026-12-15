@@ -1,4 +1,4 @@
-# Relay 0.3.0 · Handoff for Samraaj’s agent
+# Relay 0.4 · Handoff for Samraaj’s agent
 
 **Goal** — Run Relay on Samraaj’s own Mac and iPhone, verify the connection, then make changes on a branch. The Mac streams its primary display. The phone shows a landscape viewer with Close and Mute/Unmute. Skydive can act on voice commands. Touch gestures stay on the phone.
 
@@ -62,9 +62,9 @@ Pair the iPhone in Xcode Device Hub. On iOS 27 with Xcode 27, try Pair Nearby De
 
 ### Connection and privacy boundaries
 
-Both devices need a direct route to one private IPv4 address on TCP 49721. Prefer the same trusted Wi-Fi for initial setup. An existing VPN may work if the selected address is reachable. There is no cloud relay or NAT traversal. Do not port-forward the host. The Mac prefers en0, then another en interface, then another eligible address. After a network change, toggle Sharing and pair again if the address changed.
+For direct connections, both devices need a direct route to one private IPv4 address on TCP 49721. Prefer the same trusted Wi-Fi for initial setup. An existing VPN may work if the selected address is reachable. For optional remote access, follow the [personal Worker guide](Cloud/README.md). The phone tries the saved LAN address first and retries it when Wi-Fi connectivity changes. Remote access maintains an outbound standby connection even during direct use. Do not port-forward the host. The Mac prefers en0, then another en interface, then another eligible address. After a network change, toggle Sharing and pair again if the address changed.
 
-A QR or R1 invitation contains a **reusable bearer credential** and certificate pin. Never send one in chat or commit it. The host uses the OS credential store. The iPhone uses its device-only Keychain. Forgetting a host removes the phone’s local copy only. To revoke all invitations, stop sharing, then run the standalone helper locally with `-ip YOUR_PRIVATE_IP -reset -pair` after confirming the reset with the owner. Keep its output private, stop it with Control-C, restart menu sharing and re-pair. One authenticated session is allowed at a time.
+A QR or R1 invitation contains a **reusable bearer credential** and certificate pin. Never send one in chat or commit it. The host uses the OS credential store. The iPhone uses its device-only Keychain. Forgetting a host removes the phone’s local copy only. To revoke all invitations, stop sharing, then run the standalone helper locally with `-ip YOUR_PRIVATE_IP -reset -pair` after confirming the reset with the owner. Keep its output private, stop it with Control-C, restart menu sharing and re-pair. After resetting, replace the old Worker enrollment too. One authenticated session is allowed at a time across both routes.
 
 The iOS app is view-only for touch input. The Mac menu host drops legacy pointer and keyboard requests. **The separate command-line hosts still accept legacy control commands.** Skydive can act on spoken instructions. Other apps using the default microphone can receive the forwarded audio. There is no return audio. This prototype has not had an independent security audit.
 
@@ -80,7 +80,7 @@ The iOS app is view-only for touch input. The Mac menu host drops legacy pointer
 | `Host/main.go`, `Host/main_test.go` | TLS, shared credential, one peer, message validation, panel filtering, telemetry and synthetic test host. |
 | `Host/native_darwin.go`, `Host/host_darwin.m`, `Host/native_windows.go` | OS capture, legacy input, and virtual audio endpoints. |
 
-The phone opens a pinned TLS WebSocket at `/session`. It sends JSON operations `frame`, `mic` and `mute`. Host-to-phone binary messages are JPEG frames, capped at 15 fps. Phone-to-host binary messages are mono 24 kHz signed 16-bit little-endian PCM. The Mac helper emits status lines over a private pipe. Its ready line contains the invitation. Keep it out of logs. When changing the protocol, check both parsers and the existing tests.
+On the LAN the phone opens a pinned TLS WebSocket at `/session`. It sends JSON operations `frame`, `mic` and `mute`. Host-to-phone binary messages are JPEG frames, capped at 15 fps. Phone-to-host binary messages are mono 24 kHz signed 16-bit little-endian PCM. The Mac helper emits status lines over a private pipe. Its ready line contains the invitation. Keep it out of logs. When changing the protocol, check both parsers and the existing tests.
 
 ### Regression checks
 

@@ -17,3 +17,9 @@ xcuserdata/
 RelayHost-Mac
 RelayHost-Windows.exe
 Host/host
+
+node_modules/
+.cloudflare/
+.dev.vars*
+*.secrets.json
+*.enrollment.json

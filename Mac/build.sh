@@ -13,6 +13,10 @@ app="$tmp/Relay.app"
 c="$app/Contents"
 mkdir -p "$c"/{MacOS,Helpers,Resources} "$tmp/Relay.iconset"
 cp Info.plist "$c/"
+if [[ -n "${RELAY_BRIDGE_HOST:-}" ]]; then
+  [[ "$RELAY_BRIDGE_HOST" =~ ^[a-z0-9-]+[.][a-z0-9-]+[.]workers[.]dev$ ]] || exit 2
+  plutil -insert RelayBridgeHost -string "$RELAY_BRIDGE_HOST" "$c/Info.plist"
+fi
 cp "$driver" "$c/Resources/BlackHole2ch.pkg"
 cp ../ThirdParty.txt "$c/Resources/"
 cp Icon.swift.txt "$tmp/icon.swift"
@@ -24,4 +28,4 @@ codesign --force --sign "$signer" --timestamp=none --identifier local.relay.mac.
 codesign --force --sign "$signer" --timestamp=none "$app"
 codesign --verify --deep --strict "$app"
 ditto "$app" "$out/Relay.app"
-productbuild --component "$app" /Applications --identifier local.relay.mac.installer --version 0.3.0 "$out/Relay-Installer.pkg"
+productbuild --component "$app" /Applications --identifier local.relay.mac.installer --version 0.4.0 "$out/Relay-Installer.pkg"

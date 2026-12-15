@@ -104,7 +104,16 @@ func main() {
 	reset := flag.Bool("reset", false, "Replace identity and revoke all phones")
 	demo := flag.Bool("demo", false, "Loopback simulator with synthetic frames and no desktop permissions")
 	flag.BoolVar(&panel, "panel", false, "Private menu bar pipe")
+	bridge := flag.String("bridge", "", "Optional WSS origin for a personal relay")
+	enrollment := flag.Bool("enroll", false, "Export hashed cloud access verifiers for the current host")
 	flag.Parse()
+	if *enrollment {
+		if *demo || panel {
+			log.Fatal("enrollment requires a real host")
+		}
+		writeEnrollment(identity(false, false).Token)
+		return
+	}
 	if panel {
 		// The app owns this helper. Exit if its control pipe disappears.
 		go func() { io.Copy(io.Discard, os.Stdin); os.Exit(0) }()
@@ -152,7 +161,11 @@ func main() {
 		}
 	}
 	log.Println("Relay on", addr, "· Ctrl+C to stop")
-	srv := http.Server{Handler: &Host{token: id.Token, demo: *demo}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 8192}
+	host := &Host{token: id.Token, demo: *demo}
+	if *bridge != "" {
+		go host.standby(*bridge)
+	}
+	srv := http.Server{Handler: host, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 8192}
 	check(srv.Serve(ln))
 }
 func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -170,9 +183,24 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if e != nil {
 		return
 	}
+	addr, _, _ := net.SplitHostPort(r.RemoteAddr)
+	h.session(c, addr, false)
+}
+
+type connection interface {
+	Close() error
+	ReadMessage() (int, []byte, error)
+	WriteMessage(int, []byte) error
+	SetReadLimit(int64)
+	SetPongHandler(func(string) error)
+	SetReadDeadline(time.Time) error
+	SetWriteDeadline(time.Time) error
+	WriteControl(int, []byte, time.Time) error
+}
+
+func (h *Host) session(c connection, addr string, remote bool) {
 	defer c.Close()
 	if panel {
-		addr, _, _ := net.SplitHostPort(r.RemoteAddr)
 		emit("session", addr)
 		defer emit("session", "-")
 		c.SetPongHandler(func(v string) error {
@@ -221,8 +249,12 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				default:
 				}
-				next = time.Now().Add(time.Second / 15)
-				if panel && time.Now().After(ping) {
+				fps := 15
+				if remote {
+					fps = 8
+				}
+				next = time.Now().Add(time.Second / time.Duration(fps))
+				if panel && !remote && time.Now().After(ping) {
 					ping = time.Now().Add(2 * time.Second)
 					stamp := binary.BigEndian.AppendUint64(nil, uint64(time.Now().UnixNano()))
 					if c.WriteControl(websocket.PingMessage, stamp, time.Now().Add(time.Second)) != nil {
@@ -291,7 +323,7 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// The menu bar host is view and voice only, even for older clients.
-		if panel && v.Op != "frame" && v.Op != "mic" && v.Op != "mute" {
+		if (panel || remote) && v.Op != "frame" && v.Op != "mic" && v.Op != "mute" {
 			continue
 		}
 		if h.demo && v.Op != "frame" {

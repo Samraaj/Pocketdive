@@ -1,10 +1,11 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 <key>CFBundleExecutable</key><string>Relay</string>
+<key>RelayBridgeHost</key><string>$(RELAY_BRIDGE_HOST)</string>
 <key>CFBundleName</key><string>Relay</string>
-<key>CFBundleShortVersionString</key><string>0.3</string>
+<key>CFBundleShortVersionString</key><string>0.4</string>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSCameraUsageDescription</key><string>Scan your computer’s private pairing code.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Connect to the computer you selected.</string>

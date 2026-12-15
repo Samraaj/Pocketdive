@@ -43,6 +43,19 @@ func makeCode(_ invitation: String) -> NSImage? {
 }
 @MainActor final class Model: ObservableObject {
   @Published var running = false
+  let bridgeHost = Bundle.main.object(forInfoDictionaryKey: "RelayBridgeHost") as? String
+  @Published var bridgeState = "Off"
+  @Published var relayEnabled =
+    UserDefaults.standard.object(forKey: "relayEnabled") as? Bool ?? true
+  {
+    didSet {
+      UserDefaults.standard.set(relayEnabled, forKey: "relayEnabled")
+      if running {
+        stop()
+        share(true)
+      }
+    }
+  }
   @Published var connected = false
   let listening = Listening()
   @Published var autoListen = UserDefaults.standard.object(forKey: "autoListen") as? Bool ?? true {
@@ -122,6 +135,7 @@ func makeCode(_ invitation: String) -> NSImage? {
     delay = ""
     connected = false
     peer = Host.current().localizedName ?? "This Mac"
+    address = privateAddress() ?? "No private network"
     updateIcon?()
   }
   func stop() {
@@ -130,6 +144,7 @@ func makeCode(_ invitation: String) -> NSImage? {
     try? input?.fileHandleForWriting.close()
     input = nil
     if p?.isRunning == true { p?.terminate() }
+    bridgeState = "Off"
     qr = nil
     running = false
     clearSession()
@@ -152,6 +167,10 @@ func makeCode(_ invitation: String) -> NSImage? {
     let control = Pipe()
     p.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/relay-host")
     p.arguments = testMode ? ["-panel", "-demo"] : ["-panel", "-ip", ip]
+    if !testMode, relayEnabled, let bridgeHost {
+      bridgeState = "Connecting…"
+      p.arguments = ["-panel", "-ip", ip, "-bridge", "wss://" + bridgeHost]
+    }
     p.standardOutput = pipe
     p.standardInput = control
     p.standardError = FileHandle.nullDevice
@@ -190,11 +209,19 @@ func makeCode(_ invitation: String) -> NSImage? {
       if !testMode && (!CGPreflightScreenCaptureAccess() || !AXIsProcessTrusted()) {
         notice = "Allow Screen Recording and Accessibility in Controls before connecting."
       }
+    case "bridge":
+      switch value {
+      case "ready": bridgeState = "Ready"
+      case "denied": bridgeState = "Not enrolled"
+      case "invalid": bridgeState = "Invalid address"
+      default: bridgeState = "Reconnecting…"
+      }
     case "session":
       if value == "-" {
         clearSession()
       } else {
-        peer = "iPhone · " + value
+        peer = value == "Cloudflare" ? "iPhone · Remote" : "iPhone · Local"
+        address = value == "Cloudflare" ? "Cloudflare" : value
         connected = true
         updateIcon?()
       }

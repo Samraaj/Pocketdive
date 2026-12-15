@@ -65,6 +65,15 @@ struct Panel: View {
             .padding(.vertical, 11).background(lime, in: .capsule).foregroundStyle(ink)
         }.buttonStyle(.plain).disabled(m.qr == nil || !m.running).opacity(
           m.qr == nil || !m.running ? 0.45 : 1)
+        if m.bridgeHost != nil {
+          Toggle(isOn: $m.relayEnabled) {
+            HStack {
+              Text("Remote access")
+              Text(m.bridgeState).font(.caption).foregroundStyle(.secondary)
+            }
+          }.toggleStyle(SwitchStyle()).help(
+            "Prefer a direct local connection. Changing this restarts sharing.")
+        }
         row("waveform", "BlackHole 2ch", m.driver ? "Installed" : "Missing")
         Toggle("Switch microphone on Talk", isOn: $m.automatic).toggleStyle(SwitchStyle())
           .controlSize(.small).tint(lime)
