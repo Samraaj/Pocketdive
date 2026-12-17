@@ -2,6 +2,8 @@
 
 **Skydive in your pocket.** Scan the Mac menu’s QR code, enter the six digits from your phone on your Mac and see your displays in your phone browser. Talk to Skydive or show it what your phone camera sees. Touch gestures stay on your phone.
 
+On the `linux-host` branch of this fork, the same phone client can also pair with an experimental Ubuntu terminal host. See [Linux host](#linux-host-ubuntu-experimental).
+
 Pocketdive is free and open source under [GPL-3.0-only](LICENSE). The [GitHub repository](https://github.com/Samraaj/Pocketdive) and [source ZIP](https://pocketdive.ai/source/Pocketdive-source.zip) include the Mac menu app, phone website, pairing service, Go host and optional native iPhone viewer. [Verify the ZIP](HANDOFF.md#1-get-a-working-tree).
 
 ![Pocketdive sky and parachute](Web/public/sky.webp)
@@ -25,6 +27,32 @@ After the self-test passes, move **Pocketdive.app** from the printed output fold
 - Open [Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) in ChatGPT if prompted. Allow **Screen Recording** to see your displays.
 - For voice, choose **Agree & Install** only if prompted. Pocketdive downloads the pinned BlackHole 2ch driver from its publisher. First install needs administrator approval and a restart. **View license** shows the full terms.
 - Allow **Accessibility** so Pocketdive can control Skydive’s mic. You can also **Continue without voice** to use just your screens and camera.
+
+## Linux host (Ubuntu, experimental)
+
+The `linux-host` branch adds a terminal pairer and Linux screen/audio backends beside the Mac app. It uses the unchanged phone web client and the same QR plus six-digit check. This is a bridge for a computer-use agent, not an agent itself, and it does not install software, change login settings, deploy anything or enable automatic login.
+
+Requirements: Ubuntu with an X11 session, Go 1.26.12 or newer and PipeWire command-line tools (`pw-cli` and `pw-cat`) for voice. Wayland portal capture is not implemented yet. X11 capture currently works through the existing JPEG path. The backend creates a mono PipeWire null sink named **Aiyako Phone Mic** when voice starts; some agents list it as a source, while others only show its monitor and need an explicit loopback/remap.
+
+From the repository root:
+
+```sh
+cd Host
+go test ./...
+go vet ./...
+go build -trimpath -o /tmp/aiyako-host .
+/tmp/aiyako-host -cli
+```
+
+The terminal prints a QR code and a link. Scan it with your phone, open the link, then type the six digits shown on the phone into the terminal. Type `q`, `quit` or `exit` to stop. `-no-voice` allows screens and camera only. `-displays 0,1` selects X11 display indexes. Treat the QR and link as a reusable credential: do not paste it into issues, logs or commits.
+
+Test without desktop permissions first:
+
+```sh
+/tmp/aiyako-host -cli -demo -local-pair
+```
+
+Use the synthetic host before a real pairing and do not start a second host on an address already in use. For Opensky 0.8.0 on Ubuntu, run the agent separately; Linux voice requires a local Whisper setup in Opensky, and text/vision requests can use a local Ollama model such as `qwen3-vl:2b-instruct`. On CPU-only machines vision replies are slow, so start with a text command. Opensky on X11 also needs `xdotool`; if it asks for Chromium, use “open Google Chrome” on this machine or install Chromium. Never commit the AppImage, model logs, pairing links, QR codes or live capture. See [instruction.md](instruction.md) and [HANDOFF.md](HANDOFF.md#linux-host-checks) for the branch status and checks.
 
 ## Connect
 

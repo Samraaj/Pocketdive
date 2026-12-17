@@ -125,6 +125,26 @@ Set-Location ..
 
 Replace the placeholder with a listed private address. Windows voice requires VB-CABLE separately with CABLE Output selected as the recording input. This host does not implement the Mac Skydive integration. The Windows target has been cross-compiled only.
 
+## Linux host checks
+
+The experimental `linux-host` branch adds `Host/native_linux.go`, `Host/cli.go` and the `-cli` flag in `Host/main.go`. It reuses the phone web client, QR and six-digit check, WebRTC/JPEG display path and 24 kHz mono PCM voice path. It does not add phone-to-host keyboard or pointer control, install an agent, change audio defaults, enable login launch or deploy anything.
+
+Use Ubuntu with an X11 session, Go 1.26.12 or newer and `pw-cli`/`pw-cat` for voice. Wayland portal capture is not implemented. Without PipeWire tools, `-cli` still offers screens and camera but reports voice as unavailable. The backend creates a `support.null-audio-sink` named `aiyako-phone-mic` with description **Aiyako Phone Mic** on first voice use. Depending on WirePlumber, an agent sees that node, its `monitor_MONO` port, or neither; route it explicitly instead of changing the user’s default source unless the user asks.
+
+From the source root:
+
+```sh
+(cd Host && go test -race ./... && go vet ./...)
+(cd Host && go build -trimpath -o /tmp/aiyako-host .)
+timeout 3s /tmp/aiyako-host -cli -demo -local-pair 2>/dev/null | awk '/Aiyako host \(Linux CLI\)/{found=1} END{exit !found}'
+```
+
+The last command is a synthetic smoke check: it checks that the terminal UI starts with demo frames and localhost signaling, without printing its QR or link. It does not complete a pairing by itself. Stop any existing helper before running another; do not start a second host on an occupied address. The check leaves real pairing, audio, login and privacy settings alone.
+
+For a real pairing, run `/tmp/aiyako-host -cli`, scan the printed QR with the phone and enter the phone’s six digits in the terminal. Type `q`, `quit` or `exit` to end. `-no-voice` restricts the session to screens and camera; `-displays 0,1` selects X11 display indexes. Verify that touch gestures stay local, camera/mute/disconnect remain explicit and the old credential fails after the session ends. Keep every QR, link and verification code private. A compile or synthetic check does not verify speech, real display capture or Windows behavior.
+
+Opensky is a separate agent and is not bundled with this host. On Opensky 0.8.0 for Linux, X11 control needs `xdotool`, voice needs a local Whisper setup and text/vision can use a local Ollama model such as `qwen3-vl:2b-instruct`. Pull models into the same `OLLAMA_MODELS` directory used by the server and run only one Ollama server on port 11434. CPU-only vision is slow; a screenshot chat returning 500 after a long image decode can be a cancelled or timed-out request rather than a pairing failure. Start with a text command. This fork does not install, sign, package or launch Opensky, Ollama or Whisper for the user.
+
 ## Evidence and limits
 
 The original devices ran the v0.3 iPhone and Mac apps. A silent authenticated test session triggered Skydive Listening and mute and restored the previous input. On 0.4.2, a physical iPhone browser paired to the Mac, showed its camera on the Mac and delivered a spoken request that Skydive acted on. The first attempt had no observed response. On the successful retry, Skydive requested microphone access about three seconds after the input changed. This timing is an observation from one setup. The Mac helper self-test uses synthetic data. See [browser tests](Web/README.md) and [current limits](ARCHITECTURE.md). Recheck real speech, hardware shortcuts, login launch, permissions, and a fresh driver installation on the target Mac. Do not infer those results from the local build.

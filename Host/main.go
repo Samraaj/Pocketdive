@@ -110,12 +110,19 @@ func main() {
 	syncVoice := flag.Bool("sync-voice", false, "Confirm Skydive microphone state through the Mac app")
 	viewOnly := flag.Bool("no-voice", false, "Allow screens and camera only")
 	pocket := flag.Bool("pocket", false, "One-time menu bar QR for Safari")
+	cli := flag.Bool("cli", false, "Terminal pairing UI (Linux-friendly; prints QR and asks for 6 digits)")
 	local := flag.Bool("local-pair", false, "Use the localhost signaling endpoint in demo mode only")
 	displays := flag.String("displays", "0", "Approved display IDs from the Mac menu")
 	flag.Parse()
 	if *pocket {
 		if runPocket(*demo, *local, *displays, *viewOnly, *syncVoice) != nil {
 			emit("error", "pair")
+		}
+		return
+	}
+	if *cli {
+		if err := runCLI(*demo, *local, *displays, *viewOnly, *syncVoice); err != nil {
+			log.Fatal(err)
 		}
 		return
 	}
