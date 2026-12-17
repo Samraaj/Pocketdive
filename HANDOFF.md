@@ -71,6 +71,26 @@ Pair the iPhone in Xcode Device Hub. On iOS 27 with Xcode 27, try Pair Nearby De
 | Shortcut | Control–Option–Space on an external iPhone keyboard toggles Talk in a session. The same shortcut on the Mac toggles Skydive on its current input. It cannot activate the phone microphone. |
 | Disconnect | X closes the session. Select another saved computer from the list. Backgrounding the app disconnects. |
 
+### Use the native iPhone app over Tailscale
+
+Pocketdive connects to the IP address saved during pairing. Joining Tailscale doesn’t change that address. If the Mac menu shows a home Wi-Fi address, use a [Tailscale subnet route](https://tailscale.com/docs/features/subnet-routers?tab=macos) to reach it over cellular.
+
+1. Pair on home Wi-Fi and check that the saved Mac shows its desktop. Use the home IPv4 address shown in both the Mac menu and the iPhone’s **Computers** list. Keep the invitation private.
+2. Connect both devices to the same tailnet. Review its access rules first. Pocketdive only needs the iPhone to reach TCP port `49721` on the Mac. A `/32` routes one IP address. Depending on your rules, other tailnet devices could reach other services on that address. Never forward the port on your home router.
+3. In Terminal on the Mac, replace the example IP with the address from step 1. **This command replaces the advertised route list.** Include any existing routes in the same comma-separated list.
+
+   ```sh
+   tailscale set --advertise-routes=192.168.1.42/32
+   ```
+
+   If the CLI is missing, use `/Applications/Tailscale.app/Contents/MacOS/Tailscale` in place of `tailscale`.
+4. In the Tailscale admin console, open **Machines → your Mac → Subnets**. Approve the new `/32` if pending and save. iOS accepts subnet routes by default.
+5. Leave the Mac awake, unlocked and physically secure. Close the phone session, switch off iPhone Wi-Fi, keep Tailscale connected and tap the same Mac again. Confirm that the desktop updates with the mic muted.
+
+**Connection failed?** Check that **Sharing** is on, no other session is open, and the saved IP matches the approved route and access rules. A DHCP reservation can keep the address stable. If the Mac changes networks or IPs, remove the old route to avoid routing traffic to a different device. Update the route and pair again if the address changed.
+
+To undo this setup, disable the route in **Subnets** and remove it from the Mac’s advertised list. Use `tailscale set --advertise-routes=` only if this was the sole route. Turning off **Sharing** stops Pocketdive and leaves Tailscale settings intact.
+
 ### Connection and privacy boundaries
 
 For the optional native iPhone app only, both devices need a direct route to one private IPv4 address on TCP 49721. Prefer the same trusted Wi-Fi for initial setup. An existing VPN may work if the selected address is reachable. The native R1 protocol does not use TURN or NAT traversal. Do not port-forward the host. The Mac prefers en0, then another en interface, then another eligible address. After a network change, toggle Sharing and pair again if the address changed.
