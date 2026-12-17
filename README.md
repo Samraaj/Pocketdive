@@ -48,6 +48,8 @@ The phone never sends clicks or keystrokes. There is no Mac audio return. If a d
 
 ## Leave home with an active session
 
+Using the **native iPhone app**? You can [connect over Tailscale on cellular](HANDOFF.md#use-the-native-iphone-app-over-tailscale) with the same saved Mac. The instructions below are for the phone browser.
+
 Pair before leaving. With Mac 0.5, an approved session has no fixed time limit. Leave the Mac awake, unlocked and physically secure. Keep the same phone tab. If you switch apps, lock your phone or lose service, return to that tab. Pocketdive reconnects automatically and returns to the selected display when available. You can refresh the phone page if your browser allows tab storage. Turn the mic or camera back on when you’re ready.
 
 Use **Close** on the phone or **End session** on the Mac when finished. The phone encrypts its rotating reconnect key in tab storage using a key held by the browser profile. If storage is unavailable, keep the tab open without refreshing. If you lose the tab or clear its data, end the session on your Mac and scan again. Locking the Mac, sleeping it or quitting Pocketdive ends the menu session. For a connection started from the desktop website, keep the original Mac tab open without refreshing it.
