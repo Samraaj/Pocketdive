@@ -5,14 +5,17 @@ import SwiftUI
 private let blue = Color(red: 0.30, green: 0.66, blue: 1)
 private let ink = Color(red: 0.05, green: 0.098, blue: 0.17)
 private let sky = Bundle.main.url(forResource: "sky", withExtension: "webp").flatMap { NSImage(contentsOf: $0) }
+// The macOS 27 SDK turns @State into a macro whose plugin ships only with Xcode.
+// Naming the State property wrapper directly keeps the menu buildable with the Command Line Tools.
+private typealias ViewState<Value> = State<Value>
 
 struct Panel: View {
   @ObservedObject var m: Model
-  @State private var pair = false
-  @State private var settings = false
-  @State private var advanced = false
-  @State private var terms = false
-  @State private var accessHelp = false
+  @ViewState private var pair = false
+  @ViewState private var settings = false
+  @ViewState private var advanced = false
+  @ViewState private var terms = false
+  @ViewState private var accessHelp = false
 
   var body: some View {
     ViewThatFits(in: .vertical) {
