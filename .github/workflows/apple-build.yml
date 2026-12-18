@@ -65,6 +65,11 @@ jobs:
       - name: Type-check menu app
         run: |
           plutil -lint Info.plist Mac/Info.plist
+          # The macOS 27 SDK expands @State with a plugin that ships only with Xcode.
+          if grep -nE '^[[:space:]]*@State([[:space:](]|$)' Mac/*.swift; then
+            echo "::error::Apply State through an alias like ViewState in Mac/Panel.swift. Plain @State needs Xcode with the macOS 27 SDK."
+            exit 1
+          fi
           xcrun swiftc -typecheck -target arm64-apple-macos14 Mac/*.swift
       - name: Compile iPhone app without signing
         run: |
